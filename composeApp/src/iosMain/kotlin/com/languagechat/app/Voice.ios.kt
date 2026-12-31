@@ -218,12 +218,23 @@ class IosSpeaker(languageTag: String, private val speechRate: Float) : ReadAloud
     }
 }
 
-// A voice for the language: the exact one if there is one (e.g. "zh-CN"), otherwise any
-// voice for that language (e.g. "es" -> "es-ES").
+// A voice for the language, preferring the exact region (e.g. "pt-PT" for European
+// Portuguese) and the best quality installed: Premium, then Enhanced (optional downloads in
+// Settings → Accessibility → Spoken Content → Voices), then the standard voice.
 private fun findVoice(languageTag: String): AVSpeechSynthesisVoice? {
-    AVSpeechSynthesisVoice.voiceWithLanguage(languageTag)?.let { return it }
-    val prefix = languageTag.substringBefore('-').lowercase()
-    return AVSpeechSynthesisVoice.speechVoices()
-        .mapNotNull { it as? AVSpeechSynthesisVoice }
-        .firstOrNull { it.language.lowercase().startsWith("$prefix-") }
+    val voices = AVSpeechSynthesisVoice.speechVoices().mapNotNull { it as? AVSpeechSynthesisVoice }
+    fun normal(tag: String) = tag.replace('_', '-').lowercase()
+    val wanted = normal(languageTag)
+    val prefix = wanted.substringBefore('-')
+    val exact = voices.filter { normal(it.language) == wanted }
+    val candidates = exact.ifEmpty { voices.filter { normal(it.language).startsWith("$prefix-") } }
+    fun rank(voice: AVSpeechSynthesisVoice): Int {
+        val id = voice.identifier.lowercase()
+        return when {
+            "premium" in id -> 0
+            "enhanced" in id -> 1
+            else -> 2
+        }
+    }
+    return candidates.minByOrNull { rank(it) } ?: AVSpeechSynthesisVoice.voiceWithLanguage(languageTag)
 }

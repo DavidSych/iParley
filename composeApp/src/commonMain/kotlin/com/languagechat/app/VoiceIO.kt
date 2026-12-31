@@ -37,6 +37,7 @@ val Language.localeTag: String
     get() = when (code) {
         "zh" -> "zh-CN"
         "no" -> "nb-NO"
+        "pt" -> "pt-PT" // European Portuguese (voice and mic), not Brazilian
         "klingon" -> "tlh"
         else -> code
     }

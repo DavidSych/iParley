@@ -84,6 +84,10 @@ object TutorPrompt {
         "klingon" -> "\n\nKlingon: always write Klingon in the standard Okrand Latin spelling with exact " +
             "capitalisation (q and Q, H, D, I, S, tlh, gh, ' are distinct letters), never in pIqaD. " +
             "The Klingon voice that reads your replies relies on this spelling."
+        "pt" -> "\n\nPortuguese: teach European Portuguese (as spoken in Portugal), not Brazilian " +
+            "Portuguese: European spelling, vocabulary (e.g. autocarro, comboio, pequeno-almoço), " +
+            "grammar (tu with its verb forms, estar a + infinitive) and pronunciation tips. " +
+            "Mention a Brazilian difference only if it helps."
         else -> ""
     }
 
