@@ -7,7 +7,6 @@ class ChatHistoryStore {
 
     private val dir = File(appFilesDir(), "chats").apply { mkdirs() }
 
-    @kotlin.jvm.Synchronized
     fun load(language: Language): List<ChatMessage> {
         val file = fileFor(language)
         if (!file.exists()) return emptyList()
@@ -28,7 +27,6 @@ class ChatHistoryStore {
         }
     }
 
-    @kotlin.jvm.Synchronized
     fun save(language: Language, messages: List<ChatMessage>) {
         val array = JSONArray()
         messages.filter { !it.isError }.takeLast(MAX_SAVED_MESSAGES).forEach { message ->

@@ -18,23 +18,19 @@ class NotesRepository {
         languagesDir.mkdirs()
     }
 
-    @kotlin.jvm.Synchronized
     fun readMaster(): String {
         if (!masterFile.exists()) writeAtomically(masterFile, MASTER_TEMPLATE)
         return masterFile.readText()
     }
 
-    @kotlin.jvm.Synchronized
     fun writeMaster(content: String) = writeAtomically(masterFile, content)
 
-    @kotlin.jvm.Synchronized
     fun readLanguage(language: Language): String {
         val file = languageFile(language)
         if (!file.exists()) writeAtomically(file, languageTemplate(language))
         return file.readText()
     }
 
-    @kotlin.jvm.Synchronized
     fun writeLanguage(language: Language, content: String) {
         // The first line always names the language, so the app can show it on the home screen.
         val heading = "# ${language.name}"
@@ -43,14 +39,12 @@ class NotesRepository {
     }
 
     // "+" on the home screen: creates the notes file for a new language.
-    @kotlin.jvm.Synchronized
     fun addLanguage(language: Language) {
         val file = languageFile(language)
         if (!file.exists()) writeAtomically(file, languageTemplate(language))
     }
 
     // Languages that have a notes file, most recently practised first.
-    @kotlin.jvm.Synchronized
     fun startedLanguages(): List<StartedLanguage> {
         val files = languagesDir.listFiles { file -> file.isFile && file.name.endsWith(".md") }
             ?: return emptyList()
@@ -73,7 +67,7 @@ class NotesRepository {
     // Write to a temporary file first, then swap it in, so a crash can't leave half a file.
     private fun writeAtomically(file: File, content: String) {
         file.parentFile?.mkdirs()
-        val temp = File(file.parentFile, "${file.name}.tmp")
+        val temp = File("${file.path}.tmp")
         temp.writeText(content)
         if (!temp.renameTo(file)) {
             file.writeText(content)
