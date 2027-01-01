@@ -10,11 +10,14 @@ Each profile has its own notes (a master file plus one per language) and chat hi
 3. In the project: Storage → connect **Upstash for Redis** (free plan). It adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
 4. Settings → Environment Variables:
    - `APP_PASSWORD` — the password people type to get in.
-   - `OPENAI_API_KEY` — your key from platform.openai.com (never put it in the code).
-   - `OPENAI_MODEL` — optional, the model to use.
+   - The tutor, one of:
+     - `NVIDIA_API_KEY` — a key from build.nvidia.com (NVIDIA NIM). Optional `NVIDIA_MODEL`
+       (default `moonshotai/kimi-k3.1-pro`). When this is set, it's used instead of OpenAI.
+     - `OPENAI_API_KEY` — a key from platform.openai.com. Optional `OPENAI_MODEL`.
+   - Never put a key in the code.
 5. Deployments → Redeploy.
 
-On platform.openai.com, add some credit and set a monthly budget limit.
+If you use OpenAI, add some credit on platform.openai.com and set a monthly budget limit.
 
 On an iPhone: open the site in Safari → Share → Add to Home Screen.
 

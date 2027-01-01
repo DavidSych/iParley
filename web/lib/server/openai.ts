@@ -16,10 +16,11 @@ const MAX_TOOL_ROUNDS = 4;
 const MAX_CONTEXT_MESSAGES = 60;
 
 export class FriendlyError extends Error {}
+export { MAX_TOOL_ROUNDS, MAX_CONTEXT_MESSAGES, runTool, joinParts, TOOLS };
 
 export type ContextMessage = { fromUser: boolean; text: string };
 
-type FunctionCall = { callId: string; name: string; arguments: string };
+export type FunctionCall = { callId: string; name: string; arguments: string };
 
 // The tool the tutor uses to update its notes: its ONLY way to change anything, and it can
 // only rewrite this profile's master notes and the current language's notes.
@@ -78,6 +79,8 @@ export async function tutorReply(opts: {
   onText: (text: string) => void;
   onNotesSaved: () => void;
 }): Promise<string> {
+  // With an NVIDIA key set, use NVIDIA NIM instead of OpenAI.
+  if (process.env.NVIDIA_API_KEY) return (await import("./nim")).nimTutorReply(opts);
   const { profile, language, quizzes, today, onText } = opts;
   const input: unknown[] = opts.history
     .slice(-MAX_CONTEXT_MESSAGES)
