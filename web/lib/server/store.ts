@@ -15,8 +15,7 @@ import { languageNotesTemplate, MASTER_TEMPLATE } from "../prompt";
 let client: Redis | null = null;
 function redis(): Redis {
   if (!client) {
-    const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
-    const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
+    const { url, token } = redisSettings();
     if (!url || !token) throw new Error("The database isn't connected (no Redis settings found).");
     client = new Redis({ url, token, automaticDeserialization: false });
   }
@@ -34,6 +33,19 @@ export type StoredMessage = {
 };
 
 const MAX_SAVED_MESSAGES = 400;
+
+// Vercel may add a custom prefix (e.g. STORAGE_KV_REST_API_URL), so accept any prefix.
+function redisSettings(): { url?: string; token?: string } {
+  for (const [name, url] of Object.entries(process.env)) {
+    if (!url) continue;
+    for (const suffix of ["KV_REST_API_URL", "REDIS_REST_URL"]) {
+      if (!name.endsWith(suffix)) continue;
+      const token = process.env[name.slice(0, -3) + "TOKEN"];
+      if (token) return { url, token };
+    }
+  }
+  return {};
+}
 
 // All values of a Redis hash (the client may return it as an object or as [key, value, ...]).
 async function hashValues(key: string): Promise<string[]> {
