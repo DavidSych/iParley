@@ -57,6 +57,7 @@ export async function nimTutorReply(opts: {
       reasoning_effort: REASONING_EFFORT,
     };
     const before = reply;
+    console.log(`[tutor] round ${round + 1}: asking ${MODEL} (${messages.length} messages)`);
     const result = await stream(body, (partial) => onText(joinParts(before, partial)));
     reply = joinParts(before, result.text);
 
@@ -108,6 +109,8 @@ async function stream(
   const apiKey = process.env.NVIDIA_API_KEY;
   if (!apiKey) throw new FriendlyError("NVIDIA_API_KEY isn't set on the server.");
 
+  const started = Date.now();
+  const seconds = () => ((Date.now() - started) / 1000).toFixed(1) + " s";
   let response: Response;
   try {
     response = await fetch(`${BASE_URL}/chat/completions`, {
@@ -122,8 +125,10 @@ async function stream(
   } catch {
     throw new FriendlyError("The server couldn't reach NVIDIA. Try again.");
   }
+  console.log(`[tutor] NVIDIA answered with status ${response.status} after ${seconds()}`);
   if (!response.ok || !response.body) {
     const text = await response.text().catch(() => "");
+    console.log(`[tutor] error body: ${text.slice(0, 500)}`);
     let detail = text.slice(0, 300) || "unknown error";
     try {
       const json = JSON.parse(text);
@@ -139,6 +144,16 @@ async function stream(
   let finish = "";
   // Tool calls arrive in pieces, keyed by their index.
   const calls = new Map<number, FunctionCall>();
+  // Progress for the Vercel logs: when thinking and answering start, and a heartbeat.
+  let thinkingChars = 0;
+  let loggedThinking = false;
+  let loggedAnswer = false;
+  let lastBeat = Date.now();
+  const beat = () => {
+    if (Date.now() - lastBeat < 15000) return;
+    lastBeat = Date.now();
+    console.log(`[tutor] still going after ${seconds()}: ${thinkingChars} characters of thinking, ${raw.length} of answer`);
+  };
 
   const result = () => ({
     text: withoutThinking(raw).trim(),
@@ -157,7 +172,10 @@ async function stream(
       buffered = buffered.slice(newline + 1);
       if (!line.startsWith("data:")) continue;
       const data = line.slice(5).trim();
-      if (data === "[DONE]") return finishOrFail(result(), finish);
+      if (data === "[DONE]") {
+        console.log(`[tutor] done after ${seconds()} (${finish || "no reason"}, ${calls.size} tool calls, ${thinkingChars} thinking characters)`);
+        return finishOrFail(result(), finish);
+      }
       if (!data) continue;
       let chunk: any;
       try {
@@ -169,6 +187,17 @@ async function stream(
       const choice = chunk.choices?.[0];
       if (!choice) continue;
       const delta = choice.delta ?? {};
+      const thinking = delta.reasoning_content ?? delta.reasoning;
+      if (typeof thinking === "string" && thinking) {
+        thinkingChars += thinking.length;
+        if (!loggedThinking) console.log(`[tutor] thinking started after ${seconds()}`);
+        loggedThinking = true;
+      }
+      if (typeof delta.content === "string" && delta.content && !loggedAnswer) {
+        console.log(`[tutor] answer started after ${seconds()}`);
+        loggedAnswer = true;
+      }
+      beat();
       if (typeof delta.content === "string" && delta.content) {
         raw += delta.content;
         onText(withoutThinking(raw));
